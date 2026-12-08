@@ -1,0 +1,153 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Tracelight</title>
+<style>
+:root{--bg:#0b0d12;--card:#141821;--c2:#1c2230;--ln:#252d3d;--tx:#e9eef7;--mut:#7d8799;--ac:#2f8cff}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tx);font:14px system-ui,-apple-system,Roboto,sans-serif;overflow:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+section{position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom)}
+button{white-space:nowrap;background:var(--c2);color:var(--tx);border:1px solid var(--ln);border-radius:14px;padding:13px 10px;font-weight:600;font-size:14px}
+button:active{filter:brightness(1.3)}button.on{background:var(--ac);border-color:transparent;color:#fff}
+.r{display:flex;gap:8px;align-items:center}.r>button{flex:1}.mut{color:var(--mut)}
+#home{justify-content:center;gap:12px;text-align:center}#home h1{font-size:34px;margin:0;letter-spacing:.04em}
+#home .big{padding:18px;font-size:16px}
+#review{gap:10px;padding-top:14px}#pv{flex:1;min-height:0;background:#07090d;border-radius:20px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#pvc{max-width:92%;max-height:92%}#review h2{margin:4px 0 0;text-align:center}#info{text-align:center}
+#trace{padding:0;background:#fff}#stage{position:absolute;inset:0;touch-action:none;overflow:hidden;background:#fff}
+#cv{position:absolute;left:0;top:0;transform-origin:50% 50%}
+#top{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 8px) 10px 10px;display:flex;gap:8px;align-items:center;background:linear-gradient(#000c,#0000);z-index:2}
+#prog{flex:1;display:flex;gap:4px}#prog i{flex:1;height:6px;border-radius:3px;background:#ffffff55}#prog i.d{background:var(--ac)}
+#top button{padding:8px 14px;border-radius:20px;background:#000a;border-color:#fff3;color:#fff}
+#bar{position:absolute;left:0;right:0;bottom:0;padding:12px 12px calc(env(safe-area-inset-bottom) + 12px);display:flex;flex-direction:column;gap:8px;background:linear-gradient(#0000,#000d 40%);z-index:2;color:#fff}
+#bar button{background:#1c2230cc}#bar button.on{background:var(--ac)}#bar input{flex:1;accent-color:var(--ac)}
+#sl{flex:2;text-align:center;font-weight:700}#chips{display:flex;gap:8px;overflow-x:auto}
+#chips b{flex:none;width:40px;height:40px;border-radius:50%;border:3px solid #fff5;display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;text-shadow:0 0 3px #000}
+#chips b.s{border-color:#fff;transform:scale(1.15)}
+.locked #bar,.locked #fin{pointer-events:none;opacity:.3}#hint{position:absolute;top:70px;left:0;right:0;text-align:center;color:#000a;font-weight:600;z-index:2;pointer-events:none}
+#sh{position:fixed;inset:0;background:#000b;display:flex;align-items:flex-end;justify-content:center;z-index:9}
+.mb{background:var(--card);border:1px solid var(--ln);border-radius:18px 18px 0 0;padding:16px;width:100%;max-width:520px;display:flex;flex-direction:column;gap:10px;max-height:80vh;overflow:auto}
+.mb div{white-space:pre-line;line-height:1.45}.mb label{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}.mb input[type=range]{width:100%;accent-color:var(--ac)}
+</style></head><body>
+<section id="home"><h1>Tracelight</h1><div class="mut">Turn any photo into a trace-ready drawing guide.<br>Lay paper on your screen and trace.</div>
+<button class="big on" onclick="openCam()">📷 Take a photo</button><button class="big" onclick="pf.click()">🖼 Choose a photo</button>
+<button id="cont" class="big" hidden>↩ Continue last drawing</button><div class="mut" style="font-size:12px">Tip: a plain background works best.</div></section>
+<section id="review" hidden><div id="pv"><canvas id="pvc"></canvas></div><h2>Meet your drawing!</h2><div id="info" class="mut"></div>
+<div class="r" style="padding-bottom:12px"><button id="back">‹ Home</button><button id="adj">⚙ Adjust</button><button id="go" class="on">Start tracing</button></div></section>
+<section id="camv" hidden style="background:#000;padding:0"><video id="vid" autoplay playsinline muted style="flex:1;min-height:0;width:100%;object-fit:cover"></video><div class="r" style="padding:12px 14px calc(env(safe-area-inset-bottom) + 12px)"><button id="cx">Cancel</button><button id="shot" class="on">● Capture</button></div></section>
+<section id="trace" hidden><div id="stage"><canvas id="cv"></canvas></div><div id="hint" hidden>Hold 🔒 to unlock</div>
+<div id="top"><div id="prog"></div><button id="fin">Finish</button><button id="lk">🔓</button></div>
+<div id="bar"><div id="chips" hidden></div>
+<div class="r"><span style="font-size:12px">Opacity</span><input id="op" type="range" min="10" max="100" value="100"><button id="lt" class="on">☀ Light</button><button id="fl">⇋</button><button id="rf">🖼</button><button id="ls">🎓</button></div>
+<div class="r"><button id="bk">‹ Back</button><span id="sl"></span><button id="nx" class="on">Next ›</button></div></div></section>
+<div id="sh" hidden></div>
+<input type="file" id="pf" accept="image/*" hidden><input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<script>
+const $=i=>document.getElementById(i),show=id=>['home','review','trace','camv'].forEach(x=>$(x).hidden=x!=id);
+const kv=(m,f)=>new Promise((ok,no)=>{const r=indexedDB.open('trace',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>{const t=r.result.transaction('k',m),q=f(t.objectStore('k'));t.oncomplete=()=>ok(q&&q.result);t.onerror=no};r.onerror=no});
+const STEPS=['Template','Outline','Shapes','Details','Color','Back','Build'],TH=[.5,.28,.13],NS=7;
+const LESSON=['Lay the paper on the screen and trace the whole template. BLUE = cut line. Grey dashed = safe edge (keep colors inside it so tape can seal). Orange dashed = fold line. The top half is the FRONT, the bottom half is the BACK.','FRONT half: trace the dark lines — the main outline and the biggest shapes.','Add the next layer of shapes. Earlier lines turn light grey so you can see what is already drawn.','Finish the small details. Go slowly and press lightly.','Color the FRONT. Tap a swatch to show one area at a time, then fill it with a marker. Tap again to show all.','BACK half: turn the phone and paper together 180° so the back half is upright, then draw the back view (back of hair, clothes) inside the blue line. Tap a swatch to preview a solid back color.','HOW TO BUILD YOUR SQUISHY\n\n1. Finish coloring both halves, inside the grey dashed line.\n2. Cover the whole sheet with clear packing tape: front first, smoothing out bubbles and overlapping strips a little. Flip it and tape the blank side too.\n3. Cut along the blue line.\n4. Fold along the orange line, away from the FRONT, so the front faces one way and the back the other (colors outside). Crease it firmly.\n5. Tape the two side edges together from the fold up to the top. Leave the top open.\n6. Fill through the top with cotton, soft foam or sponge pieces until plump but not stretched.\n7. Seal the top edge with tape. Squish!'];
+let PADV=80,REF=[200,200,200],ic,showRef=false,bsel=-1,TY=0,HF=1,cm,sm,fx0=0,fx1=0,P={detail:60,offset:14,smooth:8,tol:45,colors:6},W=0,H=0,px,e,cut,subj,lab,pal=[],src,step=0,sel=-1,cache={},cutN=1;
+const nn=(i,cs)=>{let b=0,bd=1e9;for(let k=0;k<cs.length;k++){const d=(px[i*4]-cs[k][0])**2+(px[i*4+1]-cs[k][1])**2+(px[i*4+2]-cs[k][2])**2;if(d<bd){bd=d;b=k}}return b};
+const lum=i=>.299*px[i*4]+.587*px[i*4+1]+.114*px[i*4+2];
+function blur(a,r,w=W,h=H){const o=new Float32Array(w*h),t=new Float32Array(w*h),k=2*r+1,cl=(v,m)=>Math.min(m-1,Math.max(0,v));
+ for(let y=0;y<h;y++){const q=y*w;let s=0;for(let x=-r;x<=r;x++)s+=a[q+cl(x,w)];for(let x=0;x<w;x++){t[q+x]=s/k;s+=a[q+cl(x+r+1,w)]-a[q+cl(x-r,w)]}}
+ for(let x=0;x<w;x++){let s=0;for(let y=-r;y<=r;y++)s+=t[cl(y,h)*w+x];for(let y=0;y<h;y++){o[y*w+x]=s/k;s+=t[cl(y+r+1,h)*w+x]-t[cl(y-r,h)*w+x]}}return o}
+async function loadImg(b){const bm=await createImageBitmap(b),k=Math.min(1,640/Math.max(bm.width,bm.height)),w=Math.round(bm.width*k),h=Math.round(bm.height*k);
+ const t=document.createElement('canvas');t.width=w;t.height=h;const tg=t.getContext('2d',{willReadFrequently:true});tg.drawImage(bm,0,0,w,h);const td=tg.getImageData(0,0,w,h).data;
+ let r=0,g=0,bl=0,n=0;const add=(x,y)=>{const i=(y*w+x)*4;r+=td[i];g+=td[i+1];bl+=td[i+2];n++};for(let x=0;x<w;x++){add(x,0);add(x,h-1)}for(let y=0;y<h;y++){add(0,y);add(w-1,y)}
+ REF=[r/n,g/n,bl/n];W=w+2*PADV;H=h+2*PADV;const c=document.createElement('canvas');c.width=W;c.height=H;const cg=c.getContext('2d',{willReadFrequently:true});
+ cg.fillStyle='rgb('+REF.map(Math.round)+')';cg.fillRect(0,0,W,H);cg.drawImage(t,PADV,PADV);ic=c;px=cg.getImageData(0,0,W,H).data;src=b;process()}
+function process(){cache={};const N=W*H,g=new Float32Array(N);for(let i=0;i<N;i++)g[i]=lum(i);const b=blur(blur(g,1),1);e=new Float32Array(N);
+ for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x,gx=-b[i-W-1]-2*b[i-1]-b[i+W-1]+b[i-W+1]+2*b[i+1]+b[i+W+1],gy=-b[i-W-1]-2*b[i-W]-b[i-W+1]+b[i+W-1]+2*b[i+W]+b[i+W+1];e[i]=Math.hypot(gx,gy)}
+ const s=Float32Array.from(e).sort(),p=s[Math.floor(N*.97)]||1;for(let i=0;i<N;i++)e[i]=Math.min(1,e[i]/p);mask();quant()}
+function mask(){const N=W*H,thr=P.tol*3,bg=new Uint8Array(N),q=new Int32Array(N);let h=0,t=0;
+ const push=i=>{if(!bg[i]&&Math.hypot(px[i*4]-REF[0],px[i*4+1]-REF[1],px[i*4+2]-REF[2])<thr){bg[i]=1;q[t++]=i}};
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(x<PADV||x>=W-PADV||y<PADV||y>=H-PADV){const i=y*W+x;bg[i]=1;q[t++]=i}
+ while(h<t){const i=q[h++],x=i%W;if(x>0)push(i-1);if(x<W-1)push(i+1);if(i>=W)push(i-W);if(i<N-W)push(i+W)}
+ const lb=new Int32Array(N);let best=0,bi=0,id=0;
+ for(let s0=0;s0<N;s0++){if(bg[s0]||lb[s0])continue;id++;let hh=0,tt=0;q[tt++]=s0;lb[s0]=id;
+  while(hh<tt){const i=q[hh++],x=i%W;for(const j of [x>0?i-1:-1,x<W-1?i+1:-1,i>=W?i-W:-1,i<N-W?i+W:-1])if(j>=0&&!bg[j]&&!lb[j]){lb[j]=id;q[tt++]=j}}
+  if(tt>best){best=tt;bi=id}}
+ subj=new Uint8Array(N);const all=best<N*.01;for(let i=0;i<N;i++)subj[i]=all||lb[i]==bi?1:0;
+ const rad=Math.max(1,P.offset+P.smooth),bl=blur(subj,rad),th=Math.max(.05,.5-P.offset/(2*rad));cut=new Uint8Array(N);cutN=1;
+ for(let i=0;i<N;i++)if(bl[i]>th){cut[i]=1;cutN++}tmpl()}
+function quant(){const N=W*H,K=P.colors,pts=[];for(let i=0;i<N;i+=3)if(subj[i])pts.push(i);lab=new Int8Array(N).fill(-1);if(!pts.length){pal=[];return}
+ pts.sort((a,b)=>lum(a)-lum(b));let cs=Array.from({length:K},(_,k)=>{const i=pts[Math.floor((k+.5)*pts.length/K)];return[px[i*4],px[i*4+1],px[i*4+2]]});
+ for(let it=0;it<8;it++){const sm=cs.map(()=>[0,0,0,0]);for(const i of pts){const s=sm[nn(i,cs)];s[0]+=px[i*4];s[1]+=px[i*4+1];s[2]+=px[i*4+2];s[3]++}
+  cs=cs.map((c,k)=>sm[k][3]?[sm[k][0]/sm[k][3],sm[k][1]/sm[k][3],sm[k][2]/sm[k][3]]:c)}
+ pal=cs.map(c=>c.map(Math.round));for(let i=0;i<N;i++)if(subj[i])lab[i]=nn(i,cs)}
+function layerWH(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),d=g.createImageData(w,h);fn(d.data);g.putImageData(d,0,0);return c}
+function layer(fn){return layerWH(W,H,fn)}
+function lines(L,rgb,a){const k=L+'|'+rgb+'|'+a;return cache[k]||(cache[k]=layer(o=>{const t=TH[L]*(110-P.detail)/50,hi=t*1.7;
+ for(let i=0;i<W*H;i++){if(!cut[i]||e[i]<t)continue;const j=i*4;o[j]=rgb[0];o[j+1]=rgb[1];o[j+2]=rgb[2];o[j+3]=Math.min(1,(e[i]-t)/(hi-t))*a*255}}))}
+function tmpl(){let top=H,bot=0;for(let i=0;i<W*H;i++)if(cut[i]){const y=(i/W)|0;if(y<top)top=y;if(y>bot)bot=y}
+ if(bot<=top){top=0;bot=H-1}top=Math.max(0,top-3);const yf=bot-Math.round((bot-top)*.04);TY=top;HF=Math.max(2,yf-top);const Hc=2*HF;cm=new Uint8Array(W*Hc);
+ for(let y=0;y<HF;y++)for(let x=0;x<W;x++){const v=cut[(top+y)*W+x];cm[y*W+x]=v;cm[(Hc-1-y)*W+x]=v}
+ fx0=W;fx1=0;for(let x=0;x<W;x++)if(cm[(HF-1)*W+x]){if(x<fx0)fx0=x;if(x>fx1)fx1=x}
+ const m=Math.max(6,Math.round(.025*Math.max(W,Hc))),b=blur(cm,m,W,Hc);sm=new Uint8Array(W*Hc);for(let i=0;i<W*Hc;i++)if(b[i]>.97)sm[i]=1}
+function cutLine2(m,w,h,rgb,a,dash,key){const k=key+rgb+a;return cache[k]||(cache[k]=(()=>{const base=layerWH(w,h,o=>{for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;
+ if(m[i]&&(!m[i-1]||!m[i+1]||!m[i-w]||!m[i+w])&&(!dash||((x+y)>>3)%2==0)){const j=i*4;o[j]=rgb[0];o[j+1]=rgb[1];o[j+2]=rgb[2];o[j+3]=a*255}}});
+ if(dash)return base;const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');for(const[dx,dy]of[[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1]])g.drawImage(base,dx,dy);return c})())}
+function photoLayer(){return cache.ph||(cache.ph=layer(o=>{for(let i=0;i<W*H;i++)if(cut[i]){const j=i*4;o[j]=px[j];o[j+1]=px[j+1];o[j+2]=px[j+2];o[j+3]=255}}))}
+function colorLayer(){const k='k'+sel;return cache[k]||(cache[k]=layer(o=>{for(let i=0;i<W*H;i++){const l=lab[i];if(l<0||(sel>=0&&l!=sel))continue;const j=i*4,c=pal[l];o[j]=c[0];o[j+1]=c[1];o[j+2]=c[2];o[j+3]=sel>=0?235:130}}))}
+function paint(){const cv=$('cv'),g=cv.getContext('2d'),Hc=2*HF;cv.width=W;cv.height=Hc;cv.style.margin=`${-Hc/2}px 0 0 ${-W/2}px`;g.clearRect(0,0,W,Hc);
+ const D=[34,34,40],G=[150,150,160],B=[47,140,255],L=[120,150,200],d=c=>g.drawImage(c,0,0),fr=f=>{g.save();g.beginPath();g.rect(0,0,W,HF);g.clip();g.translate(0,-TY);f();g.restore()};
+ if(showRef&&step>=1&&step<=4)fr(()=>{g.globalAlpha=.4;d(photoLayer());g.globalAlpha=1});
+ if(step==4)fr(()=>d(colorLayer()));
+ if(step==5&&bsel>=0)d(cache['b'+bsel]||(cache['b'+bsel]=layerWH(W,Hc,o=>{const c=pal[bsel];for(let i=HF*W;i<W*Hc;i++)if(cm[i]){const j=i*4;o[j]=c[0];o[j+1]=c[1];o[j+2]=c[2];o[j+3]=170}})));
+ if(step==1)fr(()=>d(lines(0,D,1)));if(step==2)fr(()=>{d(lines(0,G,.8));d(lines(1,D,1))});if(step==3)fr(()=>{d(lines(0,G,.8));d(lines(1,G,.8));d(lines(2,D,1))});if(step==4)fr(()=>d(lines(1,G,.7)));
+ const big=step==0||step>=5;d(cutLine2(cm,W,Hc,big?B:L,big?1:.6,0,'cm'));if(big)d(cutLine2(sm,W,Hc,G,.9,1,'sm'));
+ g.save();g.setLineDash([10,8]);g.lineWidth=2.5;g.strokeStyle='#ff8a2b';g.globalAlpha=big?1:.5;g.beginPath();g.moveTo(fx0,HF);g.lineTo(fx1,HF);g.stroke();g.setLineDash([]);
+ if(big){g.fillStyle='#ff8a2b';g.font='bold 15px system-ui';g.textAlign='center';g.fillText('FOLD LINE',W/2,HF-8);g.fillStyle='#7d8799';g.fillText('FRONT',W/2,HF*.12+20);g.translate(W/2,Hc-HF*.12-20);g.rotate(Math.PI);g.fillText('BACK (draw upside-down)',0,0)}g.restore();
+ $('sl').textContent=`${step+1}/${NS} · ${STEPS[step]}`;$('prog').innerHTML=STEPS.map((_,i)=>`<i class="${i<=step?'d':''}"></i>`).join('');
+ $('bk').style.visibility=step?'visible':'hidden';$('nx').textContent=step==NS-1?'Done ✓':'Next ›';
+ const ch=$('chips');ch.hidden=step!=4&&step!=5;ch.innerHTML='';if(!ch.hidden)pal.forEach((c,i)=>{const b=document.createElement('b'),cur=step==4?sel:bsel;b.style.background=`rgb(${c})`;b.textContent=i+1;b.className=cur==i?'s':'';b.onclick=()=>{if(step==4)sel=sel==i?-1:i;else bsel=bsel==i?-1:i;paint()};ch.appendChild(b)})}
+function preview(){const c=$('pvc');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(layer(o=>{for(let i=0;i<W*H;i++)if(cut[i]){const j=i*4;o[j]=px[j];o[j+1]=px[j+1];o[j+2]=px[j+2];o[j+3]=255}}),0,0);g.drawImage(cutLine2(cut,W,H,[47,140,255],1,0,'pv'),0,0);
+ let n=0;const t=TH[1]*(110-P.detail)/50;for(let i=0;i<W*H;i++)if(cut[i]&&e[i]>t)n++;
+ $('info').textContent=`${P.colors} markers · ≈ ${Math.round((12+n/cutN*90+P.colors*2)/5)*5} min · A4 paper`}
+async function begin(b){show('review');$('info').textContent='Working…';await new Promise(r=>setTimeout(r,30));await loadImg(b);preview()}
+pf.onchange=cam.onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)begin(f)};
+$('back').onclick=()=>show('home');
+$('adj').onclick=()=>{const sh=$('sh');sh.innerHTML='<div class="mb"><b>Adjust drawing</b></div>';const b=sh.firstChild;let tm;
+ [['detail','Detail (more lines)',10,100],['offset','Cut line distance',0,40],['smooth','Cut line smoothness',0,30],['tol','Background removal',5,100],['colors','Markers (colors)',2,10]].forEach(([k,n,mn,mx])=>{
+  const l=document.createElement('label'),v=document.createElement('span'),i=document.createElement('input');l.textContent=n;v.textContent=P[k];l.appendChild(v);i.type='range';i.min=mn;i.max=mx;i.value=P[k];
+  i.oninput=()=>{v.textContent=i.value;P[k]=+i.value;clearTimeout(tm);tm=setTimeout(()=>{process();preview()},200)};b.append(l,i)});
+ const d=document.createElement('button');d.textContent='Done';d.className='on';d.onclick=()=>sh.hidden=true;b.appendChild(d);sh.hidden=false};
+$('sh').onclick=e=>{if(e.target==$('sh'))$('sh').hidden=true};
+/* tracing */
+const T={x:0,y:0,s:1,r:0,f:1},ptr=new Map();let locked=false,wl;
+const applyT=()=>$('cv').style.transform=`translate(${T.x}px,${T.y}px) rotate(${T.r}rad) scale(${T.s*T.f},${T.s})`;
+function fit(){const r=$('stage').getBoundingClientRect(),top=70,bot=210,ah=Math.max(200,r.height-top-bot);Object.assign(T,{s:Math.min(r.width/W,ah/(2*HF))*.96,x:r.width/2,y:top+ah/2,r:0,f:1});applyT()}
+const wake=async on=>{try{if(on)wl=await navigator.wakeLock.request('screen');else{wl&&wl.release();wl=null}}catch(x){}};
+async function save(){try{await kv('readwrite',s=>s.put({b:src,P,step},'last'))}catch(x){}}
+$('go').onclick=async()=>{step=0;sel=bsel=-1;show('trace');fit();paint();wake(true);save()};
+$('nx').onclick=()=>{if(step<NS-1){step++;sel=bsel=-1;paint();save();if(step==NS-1)$('ls').click()}else $('fin').click()};$('bk').onclick=()=>{if(step){step--;sel=bsel=-1;paint()}};
+$('fin').onclick=()=>{wake(false);show('home');chk()};
+const st=$('stage');st.onpointerdown=ev=>{if(locked)return;st.setPointerCapture(ev.pointerId);ptr.set(ev.pointerId,[ev.clientX,ev.clientY])};
+st.onpointermove=ev=>{if(!ptr.has(ev.pointerId))return;const o=[...ptr.values()],p=ptr.get(ev.pointerId);ptr.set(ev.pointerId,[ev.clientX,ev.clientY]);const n=[...ptr.values()];
+ if(n.length==1){T.x+=ev.clientX-p[0];T.y+=ev.clientY-p[1]}else{const dd=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),an=(a,b)=>Math.atan2(b[1]-a[1],b[0]-a[0]);
+  T.s*=dd(n[0],n[1])/dd(o[0],o[1]);T.r+=(an(n[0],n[1])-an(o[0],o[1]))*T.f;T.x+=(n[0][0]+n[1][0]-o[0][0]-o[1][0])/2;T.y+=(n[0][1]+n[1][1]-o[0][1]-o[1][1])/2}applyT()};
+st.onpointerup=st.onpointercancel=ev=>ptr.delete(ev.pointerId);
+let lt;const lk=$('lk'),setLock=v=>{locked=v;document.body.classList.toggle('locked',v);lk.textContent=v?'🔒':'🔓';$('hint').hidden=!v};
+lk.onpointerdown=()=>{if(locked)lt=setTimeout(()=>setLock(false),700)};lk.onpointerup=lk.onpointerleave=()=>clearTimeout(lt);lk.onclick=()=>{if(!locked)setLock(true)};
+$('op').oninput=e=>$('cv').style.opacity=e.target.value/100;
+$('lt').onclick=e=>{e.target.classList.toggle('on');st.style.background=$('trace').style.background=e.target.classList.contains('on')?'#fff':'#b8b8b8'};
+$('rf').onclick=e=>{showRef=!showRef;e.target.classList.toggle('on',showRef);paint()};
+$('fl').onclick=()=>{T.f*=-1;applyT()};
+$('ls').onclick=()=>{const sh=$('sh');sh.innerHTML='<div class="mb"><b></b><div></div><div class="mut">Brightness up, paper taped on the screen, then 🔒 lock so the drawing never shifts. Pinch to zoom/rotate, drag to move.</div><button class="on">Got it</button></div>';
+ sh.firstChild.firstChild.textContent=STEPS[step];sh.firstChild.children[1].textContent=LESSON[step];sh.firstChild.lastChild.onclick=()=>sh.hidden=true;sh.hidden=false};
+async function chk(){try{const d=await kv('readonly',s=>s.get('last'));$('cont').hidden=!d;$('cont').onclick=async()=>{P=d.P;await begin(d.b);step=d.step||0}}catch(x){}}
+/* camera */
+let ms;const stopCam=()=>{if(ms){ms.getTracks().forEach(t=>t.stop());ms=null}};
+function camHelp(msg){const sh=$('sh');sh.innerHTML='<div class="mb"><b>Camera is blocked</b><div></div><button class="on">OK</button></div>';
+ sh.firstChild.children[1].textContent=msg+'\n\nFix: tap the lock/ⓘ icon in the address bar → Permissions → Camera → Allow. Also check Android Settings → Apps → (Chrome or this app) → Permissions → Camera → Allow. Then try again.\n\nOr tap “Choose a photo” and pick one from your gallery.';
+ sh.firstChild.lastChild.onclick=()=>sh.hidden=true;sh.hidden=false}
+async function openCam(){if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return camHelp('This browser can’t open the camera here.');
+ try{ms=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});show('camv');$('vid').srcObject=ms}
+ catch(e){stopCam();show('home');camHelp(e&&e.name=='NotAllowedError'?'Camera permission was denied.':'Couldn’t start the camera ('+((e&&e.name)||'error')+').')}}
+$('cx').onclick=()=>{stopCam();show('home')};
+$('shot').onclick=()=>{const v=$('vid');if(!v.videoWidth)return;const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
+ c.toBlob(b=>{stopCam();begin(b)},'image/jpeg',.92)};
+chk();
+</script></body></html>
